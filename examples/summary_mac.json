@@ -1,0 +1,60 @@
+{
+  "scans_used": 583,
+  "scans_no_pose": 0,
+  "points": 16132665,
+  "points_labeled": 3791987,
+  "voxels": 2757968,
+  "voxel_size": 0.1,
+  "labeled_voxels_direct": 1376668,
+  "labeled_voxels_propagated": 1322192,
+  "unlabeled_voxels": 59108,
+  "mean_confidence_direct": 0.9819321036338806,
+  "classes": {
+    "unlabeled": {
+      "voxels": 59108,
+      "percent": 2.14
+    },
+    "building": {
+      "voxels": 1918627,
+      "percent": 69.57
+    },
+    "vegetation": {
+      "voxels": 12484,
+      "percent": 0.45
+    },
+    "vehicle": {
+      "voxels": 16801,
+      "percent": 0.61
+    },
+    "traffic_sign": {
+      "voxels": 133,
+      "percent": 0.0
+    },
+    "person": {
+      "voxels": 12084,
+      "percent": 0.44
+    },
+    "ground": {
+      "voxels": 714745,
+      "percent": 25.92
+    },
+    "pole": {
+      "voxels": 1431,
+      "percent": 0.05
+    },
+    "structure": {
+      "voxels": 22555,
+      "percent": 0.82
+    },
+    "sky": {
+      "voxels": 0,
+      "percent": 0.0
+    }
+  },
+  "observations_per_camera": {
+    "cam_front": 1435813,
+    "cam_left": 1435633,
+    "cam_right": 1164036
+  },
+  "seconds": 18.3
+}

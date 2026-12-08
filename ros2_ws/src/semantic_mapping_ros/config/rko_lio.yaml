@@ -1,0 +1,16 @@
+# Odometría LiDAR-inercial (rko_lio) con la calibración de Oxford Spires que trae el paquete.
+# base_frame = lidar; la IMU se transforma al LiDAR con el extrínseco.
+/**:
+  ros__parameters:
+    imu_topic: /imu/data
+    lidar_topic: /lidar/raw
+    imu_frame: imu
+    lidar_frame: lidar
+    base_frame: lidar
+    odom_frame: map
+    odom_topic: /rko_lio/odom
+    deskewed_scan_topic: /rko_lio/frame
+    publish_deskewed_scan: true
+    initialization_phase: false
+    extrinsic_imu2base_quat_xyzw_xyz: [0.00260242, -0.000189964, 0.714824, -0.6993, 0.00151982, -0.0046825, -0.0775784]
+    extrinsic_lidar2base_quat_xyzw_xyz: [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]

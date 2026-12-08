@@ -1,0 +1,23 @@
+# Núcleo (proyección y fusión)
+numpy>=1.24
+scipy>=1.10
+opencv-python>=4.8
+pyyaml
+tqdm
+matplotlib
+open3d>=0.18            # visor 3D y lectura rápida de PCD (opcional: hay lector propio)
+
+# Modelos 2D (instala PyTorch antes, con CUDA si tienes GPU: https://pytorch.org/get-started/locally/)
+torch
+transformers>=4.40      # SegFormer, Grounding DINO, SAM
+ultralytics>=8.3        # YOLO11-seg y SAM 2
+pillow
+
+# Utilidades
+huggingface_hub         # descarga del dataset
+rosbags                 # leer rosbags de FAST-LIO sin tener ROS
+
+# Notebook
+jupyter
+ipykernel
+pandas

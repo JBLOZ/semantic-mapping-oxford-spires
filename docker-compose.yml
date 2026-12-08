@@ -1,0 +1,17 @@
+# docker compose up --build        -> reproduce el experimento ROS 2 completo (datos en ./data, resultados en ./outputs)
+services:
+  semantic_mapping_ros:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.ros
+    image: semantic_mapping_ros
+    platform: linux/arm64     # Mac Apple Silicon; en Linux/x86 quita esta línea
+    volumes:
+      - ./data:/data:ro
+      - ./outputs:/outputs
+      - hf_cache:/models
+    environment:
+      - HF_HOME=/models
+      - ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST   # no mezclar topics con otros contenedores/equipos del laboratorio
+volumes:
+  hf_cache:

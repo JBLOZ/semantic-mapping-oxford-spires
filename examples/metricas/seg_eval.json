@@ -1,0 +1,17 @@
+{
+  "images": 93,
+  "pixel_agreement": 0.839,
+  "iou_b0_vs_b2": {
+    "building": 0.815,
+    "vehicle": 0.086,
+    "person": 0.219,
+    "ground": 0.671,
+    "structure": 0.186,
+    "sky": 0.918
+  },
+  "mean_iou": 0.482,
+  "ms_per_image": {
+    "b0": 35,
+    "b2": 107
+  }
+}

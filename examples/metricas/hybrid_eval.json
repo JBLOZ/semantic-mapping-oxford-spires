@@ -1,0 +1,15 @@
+{
+  "images": 93,
+  "pixels_changed_pct": 0.47,
+  "pixels": {
+    "vehicle": {
+      "segformer": 2585007,
+      "hybrid": 2500759
+    },
+    "person": {
+      "segformer": 539569,
+      "hybrid": 878835
+    }
+  },
+  "extra_ms_median": 359
+}

@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+data/
+outputs/
+*.pt
+*.bag
+*.db3
+data/
+outputs/
+.venv/
+__pycache__/
+models/
+notebooks/*.html
+.ipynb_checkpoints/
+.DS_Store
+*.log

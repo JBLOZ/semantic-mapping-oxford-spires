@@ -1,0 +1,20 @@
+# Parámetros de los tres nodos. CPU (Docker en Mac): rate bajo y modelo pequeño.
+dataset_player:
+  ros__parameters:
+    seq_dir: /data/sequences/2024-03-18-christ-church-02
+    img_stride: 10       # 20 Hz -> 2 Hz de imágenes
+    rate: 0.25           # factor de tiempo real
+    start_offset: 0.0
+    duration: 60.0       # s de secuencia (0 = toda)
+segmentation_node:
+  ros__parameters:
+    backend: segformer
+    model: nvidia/segformer-b0-finetuned-cityscapes-1024-1024   # b0: ligero para CPU; b2 con GPU
+    device: auto
+semantic_mapper_node:
+  ros__parameters:
+    config: /opt/oxford-mvp/configs/oxford_spires.yaml
+    out_dir: /outputs/ros_run
+    publish_period: 5.0
+    max_wait: 60.0
+    max_image_time_diff: 0.26   # s; imágenes cada 0.5 s -> cada scan encuentra una imagen y la pose compensa el desfase

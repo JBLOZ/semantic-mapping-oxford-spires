@@ -1,0 +1,158 @@
+# nodos
+/dataset_player
+/grab
+/rko_lio_online_node
+/rviz
+/segmentation_node
+/semantic_mapper_node
+/transform_listener_impl_aaab03666500
+/transform_listener_impl_aaab16875e70
+
+# topics
+/cam0/confidence [sensor_msgs/msg/Image]
+/cam0/image_raw [sensor_msgs/msg/Image]
+/cam0/semantic [sensor_msgs/msg/Image]
+/cam0/semantic_viz [sensor_msgs/msg/Image]
+/cam1/confidence [sensor_msgs/msg/Image]
+/cam1/image_raw [sensor_msgs/msg/Image]
+/cam1/semantic [sensor_msgs/msg/Image]
+/cam1/semantic_viz [sensor_msgs/msg/Image]
+/cam2/confidence [sensor_msgs/msg/Image]
+/cam2/image_raw [sensor_msgs/msg/Image]
+/cam2/semantic [sensor_msgs/msg/Image]
+/cam2/semantic_viz [sensor_msgs/msg/Image]
+/dataset/finished [std_msgs/msg/Bool]
+/imu/data [sensor_msgs/msg/Imu]
+/lidar/points [sensor_msgs/msg/PointCloud2]
+/lidar/raw [sensor_msgs/msg/PointCloud2]
+/odom [nav_msgs/msg/Odometry]
+/parameter_events [rcl_interfaces/msg/ParameterEvent]
+/rko_lio/frame [sensor_msgs/msg/PointCloud2]
+/rko_lio/odom [nav_msgs/msg/Odometry]
+/rko_lio/reset_count [std_msgs/msg/UInt32]
+/rosout [rcl_interfaces/msg/Log]
+/semantic_map [sensor_msgs/msg/PointCloud2]
+/semantic_overlay [sensor_msgs/msg/Image]
+/tf [tf2_msgs/msg/TFMessage]
+/tf_static [tf2_msgs/msg/TFMessage]
+
+/semantic_mapper_node
+  Subscribers:
+    /cam0/confidence: sensor_msgs/msg/Image
+    /cam0/semantic: sensor_msgs/msg/Image
+    /cam1/confidence: sensor_msgs/msg/Image
+    /cam1/semantic: sensor_msgs/msg/Image
+    /cam2/confidence: sensor_msgs/msg/Image
+    /cam2/semantic: sensor_msgs/msg/Image
+    /dataset/finished: std_msgs/msg/Bool
+    /rko_lio/frame: sensor_msgs/msg/PointCloud2
+    /rko_lio/odom: nav_msgs/msg/Odometry
+  Publishers:
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /rosout: rcl_interfaces/msg/Log
+    /semantic_map: sensor_msgs/msg/PointCloud2
+    /semantic_overlay: sensor_msgs/msg/Image
+  Service Servers:
+    /semantic_mapper_node/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    /semantic_mapper_node/get_parameter_types: rcl_interfaces/srv/GetParameterTypes
+    /semantic_mapper_node/get_parameters: rcl_interfaces/srv/GetParameters
+    /semantic_mapper_node/get_type_description: type_description_interfaces/srv/GetTypeDescription
+    /semantic_mapper_node/list_parameters: rcl_interfaces/srv/ListParameters
+    /semantic_mapper_node/save_map: std_srvs/srv/Trigger
+    /semantic_mapper_node/set_parameters: rcl_interfaces/srv/SetParameters
+    /semantic_mapper_node/set_parameters_atomically: rcl_interfaces/srv/SetParametersAtomically
+  Service Clients:
+
+  Action Servers:
+
+  Action Clients:
+
+
+/rko_lio_online_node
+  Subscribers:
+    /imu/data: sensor_msgs/msg/Imu
+    /lidar/raw: sensor_msgs/msg/PointCloud2
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+  Publishers:
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /rko_lio/frame: sensor_msgs/msg/PointCloud2
+    /rko_lio/odom: nav_msgs/msg/Odometry
+    /rko_lio/reset_count: std_msgs/msg/UInt32
+    /rosout: rcl_interfaces/msg/Log
+    /tf: tf2_msgs/msg/TFMessage
+  Service Servers:
+    /rko_lio_online_node/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    /rko_lio_online_node/get_parameter_types: rcl_interfaces/srv/GetParameterTypes
+    /rko_lio_online_node/get_parameters: rcl_interfaces/srv/GetParameters
+    /rko_lio_online_node/get_type_description: type_description_interfaces/srv/GetTypeDescription
+    /rko_lio_online_node/list_parameters: rcl_interfaces/srv/ListParameters
+    /rko_lio_online_node/set_parameters: rcl_interfaces/srv/SetParameters
+    /rko_lio_online_node/set_parameters_atomically: rcl_interfaces/srv/SetParametersAtomically
+  Service Clients:
+
+  Action Servers:
+
+  Action Clients:
+
+
+/segmentation_node
+  Subscribers:
+    /cam0/image_raw: sensor_msgs/msg/Image
+    /cam1/image_raw: sensor_msgs/msg/Image
+    /cam2/image_raw: sensor_msgs/msg/Image
+  Publishers:
+    /cam0/confidence: sensor_msgs/msg/Image
+    /cam0/semantic: sensor_msgs/msg/Image
+    /cam0/semantic_viz: sensor_msgs/msg/Image
+    /cam1/confidence: sensor_msgs/msg/Image
+    /cam1/semantic: sensor_msgs/msg/Image
+    /cam1/semantic_viz: sensor_msgs/msg/Image
+    /cam2/confidence: sensor_msgs/msg/Image
+    /cam2/semantic: sensor_msgs/msg/Image
+    /cam2/semantic_viz: sensor_msgs/msg/Image
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /rosout: rcl_interfaces/msg/Log
+  Service Servers:
+    /segmentation_node/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    /segmentation_node/get_parameter_types: rcl_interfaces/srv/GetParameterTypes
+    /segmentation_node/get_parameters: rcl_interfaces/srv/GetParameters
+    /segmentation_node/get_type_description: type_description_interfaces/srv/GetTypeDescription
+    /segmentation_node/list_parameters: rcl_interfaces/srv/ListParameters
+    /segmentation_node/set_parameters: rcl_interfaces/srv/SetParameters
+    /segmentation_node/set_parameters_atomically: rcl_interfaces/srv/SetParametersAtomically
+  Service Clients:
+
+  Action Servers:
+
+  Action Clients:
+
+
+/dataset_player
+  Subscribers:
+
+  Publishers:
+    /cam0/image_raw: sensor_msgs/msg/Image
+    /cam1/image_raw: sensor_msgs/msg/Image
+    /cam2/image_raw: sensor_msgs/msg/Image
+    /dataset/finished: std_msgs/msg/Bool
+    /imu/data: sensor_msgs/msg/Imu
+    /lidar/points: sensor_msgs/msg/PointCloud2
+    /lidar/raw: sensor_msgs/msg/PointCloud2
+    /odom: nav_msgs/msg/Odometry
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /rosout: rcl_interfaces/msg/Log
+    /tf: tf2_msgs/msg/TFMessage
+  Service Servers:
+    /dataset_player/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    /dataset_player/get_parameter_types: rcl_interfaces/srv/GetParameterTypes
+    /dataset_player/get_parameters: rcl_interfaces/srv/GetParameters
+    /dataset_player/get_type_description: type_description_interfaces/srv/GetTypeDescription
+    /dataset_player/list_parameters: rcl_interfaces/srv/ListParameters
+    /dataset_player/set_parameters: rcl_interfaces/srv/SetParameters
+    /dataset_player/set_parameters_atomically: rcl_interfaces/srv/SetParametersAtomically
+  Service Clients:
+
+  Action Servers:
+
+  Action Clients:
+

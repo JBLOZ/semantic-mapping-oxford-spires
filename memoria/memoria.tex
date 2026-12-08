@@ -1,0 +1,216 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-noquoting]{babel}
+\usepackage{lmodern,microtype,amsmath,graphicx,booktabs,subcaption,float,xcolor,listings}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figuras/}}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,columns=fullflexible}
+\newcommand{\repo}{\url{https://github.com/JBLOZ/semantic-mapping-oxford-spires}}
+
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{3mm}
+{\Large Universidad de Alicante\\[2mm] Grado en Ingeniería en Inteligencia Artificial}\\[1.5cm]
+{\large Robótica Inteligente · Práctica II · Curso 2026/2027}\\[1cm]
+{\Huge\bfseries Mapa semántico 3D de un entorno urbano con LiDAR, cámaras y modelos de visión}\\[5mm]
+{\large Opción 4: Interpretación y representación semántica del entorno}\\[1.5cm]
+\includegraphics[width=0.7\textwidth]{ros_mapa_cenital.jpg}\\[1cm]
+{\large Alexander Herasimovich\\ Alejandro Parra\\ Alejandro Martínez\\ Mauro Valls\\ Jordi Blasco}\\[1cm]
+{\small Código: \repo}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Introducción y estado del arte}
+\subsection{Problema y justificación}
+Un mapa de odometría LiDAR describe \emph{dónde} hay superficies, pero no \emph{qué} son. Un robot que deba circular por la acera, evitar personas o localizar un edificio necesita además una etiqueta por punto. Elegimos la opción 4 porque une la geometría 3D de la Práctica~I con modelos actuales de visión, y su resultado se puede inspeccionar visualmente.
+
+El objetivo es construir, a partir de la secuencia \texttt{2024-03-18-christ-church-02} del Oxford Spires Dataset~\cite{spires}, una nube de puntos 3D en la que cada vóxel tiene una clase y una confianza, usando ROS~2 Jazzy dentro del contenedor de la asignatura.
+
+\subsection{Estado del arte}
+\textbf{Segmentación 2D.} SegFormer~\cite{segformer} es un \emph{transformer} jerárquico para segmentación semántica densa; usamos los pesos entrenados en Cityscapes~\cite{cityscapes}. YOLO~\cite{yolo} detecta instancias en tiempo real, SAM~2~\cite{sam2} segmenta con precisión a partir de una indicación (una caja) y Grounding DINO~\cite{gdino} permite pedir clases con texto libre.
+
+\textbf{Fusión cámara--LiDAR.} PointPainting~\cite{painting} proyecta cada punto LiDAR sobre la segmentación de la imagen y le asigna sus puntuaciones. Seguimos esa idea de fusión tardía: no exige entrenar redes 3D ni disponer de anotaciones 3D.
+
+\textbf{Odometría.} Empleamos RKO-LIO~\cite{rko}, odometría LiDAR-inercial incluida en la imagen del curso, que además corrige la distorsión por movimiento (\emph{deskew}) de cada barrido.
+
+\section{Arquitectura del sistema}
+\subsection{Nodos, tópicos y servicios}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[>=Latex,font=\scriptsize,
+ n/.style={draw,rounded corners,fill=blue!8,minimum width=3.1cm,minimum height=1cm,align=center},
+ o/.style={draw,fill=orange!12,align=center,minimum height=0.8cm}]
+\node[n] (p) {\textbf{dataset\_player}\\sensores grabados};
+\node[n,right=5cm of p] (lio) {\textbf{rko\_lio}\\odometría LIO};
+\node[n,below=2.2cm of p] (s) {\textbf{segmentation\_node}\\SegFormer};
+\node[n,below=2.2cm of lio] (m) {\textbf{semantic\_mapper\_node}\\proyección y fusión};
+\node[o,below=1.3cm of m] (out) {/semantic\_map\\/semantic\_overlay};
+\node[o,below=1.3cm of s] (srv) {servicio \texttt{\~{}/save\_map}\\(\texttt{std\_srvs/Trigger})};
+\draw[->] (p) -- node[above]{/imu/data \ (Imu)} node[below]{/lidar/raw \ (PointCloud2)} (lio);
+\draw[->] (p) -- node[left]{/camN/image\_raw} (s);
+\draw[->] (s) -- node[above]{/camN/semantic} node[below]{/camN/confidence} (m);
+\draw[->] (lio) -- node[right,align=left]{/rko\_lio/odom\\/rko\_lio/frame} (m);
+\draw[->] (m) -- (out);
+\draw[<->,dashed] (srv.east) -- (m.south west);
+\end{tikzpicture}
+\caption{Grafo de nodos. Además, \texttt{dataset\_player} avisa del final en \texttt{/dataset/finished} (\texttt{Bool}, \emph{latched}).}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lll}\toprule
+Tópico & Tipo & Contenido\\\midrule
+\texttt{/camN/image\_raw} & \texttt{sensor\_msgs/Image} & 3 cámaras \emph{fisheye} (2 imágenes/s)\\
+\texttt{/imu/data} & \texttt{sensor\_msgs/Imu} & IMU a 400\,Hz\\
+\texttt{/lidar/raw} & \texttt{sensor\_msgs/PointCloud2} & barrido a 10\,Hz con tiempo por punto\\
+\texttt{/rko\_lio/odom} & \texttt{nav\_msgs/Odometry} & pose estimada\\
+\texttt{/rko\_lio/frame} & \texttt{sensor\_msgs/PointCloud2} & barrido corregido\\
+\texttt{/camN/semantic}, \texttt{confidence} & \texttt{sensor\_msgs/Image} & clase y confianza por píxel\\
+\texttt{/semantic\_map} & \texttt{sensor\_msgs/PointCloud2} & x, y, z, rgb, confianza, clase\\
+\bottomrule\end{tabular}
+\caption{Interfaces. Solo se usan mensajes y servicios estándar. No se definen acciones: ninguna tarea del sistema es un objetivo de larga duración que haya que cancelar o seguir.}
+\end{table}
+
+\sloppy El sistema se arranca con \texttt{semantic\_mapping.launch.py}; los parámetros están en \texttt{config/params.yaml} y \texttt{config/rko\_lio.yaml}. El núcleo algorítmico (\texttt{semantic\_mapping/}) es Python sin dependencias de ROS, de modo que los nodos y el procesado por lotes ejecutan el mismo código.
+
+\subsection{Reproducción}
+\begin{lstlisting}
+./run_docker.sh    # experimento completo en Docker (un comando)
+./run_rviz.sh      # lo mismo, con RViz por VNC en localhost:5900
+./eval_lio.sh      # odometria en toda la secuencia y su error
+\end{lstlisting}
+
+\section{Metodología e implementación}
+El proceso, paso a paso, para cada barrido es: (1)~segmentar las imágenes; (2)~estimar la pose; (3)~proyectar los puntos en las cámaras; (4)~descartar los ocultos; (5)~heredar clase y confianza; (6)~acumular votos por vóxel; (7)~propagar etiquetas a los vóxeles sin observación.
+
+\subsection{Datos}
+La plataforma lleva un LiDAR, una IMU y tres cámaras \emph{fisheye} de $1440\times1080$ píxeles y $160^\circ$ de campo de visión (frontal, izquierda y derecha).
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{camaras.png}\caption{Las tres cámaras en un mismo instante.}\end{figure}
+
+\subsection{Segmentación 2D}
+SegFormer devuelve para cada píxel la clase de mayor probabilidad y esa probabilidad, que usamos como confianza. Las clases de Cityscapes se reducen a un vocabulario común: edificio, vegetación, vehículo, señal, persona, suelo, poste, estructura y cielo. En el contenedor (CPU) se usa la variante B0; en el procesado con GPU Apple (MPS), la B2.
+\begin{figure}[H]\centering\includegraphics[width=0.95\textwidth]{segmentacion.png}\\\includegraphics[width=0.6\textwidth]{leyenda.png}\caption{Segmentación con SegFormer-B2 y vocabulario de colores.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.95\textwidth]{confianza.png}\caption{La confianza baja se concentra en las fronteras entre clases.}\end{figure}
+
+El código incluye además los modos \texttt{yolo}, \texttt{yolo\_sam}, \texttt{grounded\_sam} e \texttt{hybrid} (SegFormer para las clases de fondo y YOLO11 + SAM~2 para objetos). El híbrido se ha evaluado fuera del contenedor (sec.~\ref{sec:hibrido}).
+
+\subsection{Odometría LiDAR-inercial}
+RKO-LIO recibe la IMU y el LiDAR en bruto, con los extrínsecos de Oxford Spires, y publica la pose del LiDAR y el barrido corregido. La trayectoria de referencia del dataset \emph{no} interviene en el sistema ROS~2: solo se usa para medir el error.
+
+\subsection{Proyección y sincronización}
+Cada barrido se toma en $t_s$ y cada imagen en $t_i$, con el robot en movimiento. Un punto $p$ se lleva a la cámara componiendo las poses de ambos instantes:
+\begin{equation}
+p_{cam} = T_{cam\,L}\; T_{WL}(t_i)^{-1}\; T_{WL}(t_s)\; p ,
+\end{equation}
+donde $T_{WL}(t)$ se interpola linealmente en posición y con SLERP en orientación. Después se aplica el modelo \emph{fisheye} de Kannala-Brandt (\texttt{cv2.fisheye}) con la calibración del dataset.
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{proyeccion.png}\caption{Puntos LiDAR proyectados: coloreados por distancia (izquierda) y por la clase heredada (derecha).}\end{figure}
+
+\subsection{Oclusiones}
+El LiDAR y las cámaras no comparten centro óptico, así que algunos puntos que ve el LiDAR están tapados para la cámara. Se construye un \emph{z-buffer} a un cuarto de resolución, se rellena con un filtro de mínimo $5\times5$ y se descartan los puntos más lejanos que ese valor más una tolerancia. En el barrido del ejemplo se descartan 621 de unos 20\,500 puntos (3\,\%).
+\begin{figure}[H]\centering\includegraphics[width=0.75\textwidth]{zbuffer.png}\caption{En rojo, puntos descartados por oclusión.}\end{figure}
+
+\subsection{Fusión y propagación}
+El mapa se divide en vóxeles de 10\,cm. Cada observación vota su clase con peso $w = c/(1+d/10)$, donde $c$ es la confianza 2D y $d$ la distancia en metros. La clase final es la más votada y su confianza, la fracción de votos que obtiene. Los vóxeles que ninguna cámara vio reciben la etiqueta de sus vecinos en un radio de 0,5\,m, con confianza menor.
+
+\section{Resultados y discusión}
+Todas las medidas se tomaron en un Mac con Apple Silicon; el contenedor se ejecuta solo en CPU. No existe verdad terreno semántica para esta secuencia, así que la calidad de las etiquetas se discute de forma cualitativa y con medidas indirectas.
+
+\subsection{Error de la odometría}
+\begin{table}[H]\centering
+\begin{tabular}{lr}\toprule
+Recorrido evaluado & 641,8\,m en 559\,s\\
+Poses comparadas & 5361\\
+ATE (RMSE, tras alineación rígida) & 0,286\,m\\
+ATE medio / máximo & 0,212\,m / 1,086\,m\\
+Error relativo de traslación en tramos de 10\,m (media) & 0,085\,m\\
+\bottomrule\end{tabular}
+\caption{RKO-LIO frente a la trayectoria de referencia (\texttt{gt-tum}).}
+\end{table}
+\begin{figure}[H]\centering
+\begin{subfigure}{0.46\textwidth}\includegraphics[width=\linewidth]{trajectory.png}\caption{Trayectorias.}\end{subfigure}\hfill
+\begin{subfigure}{0.52\textwidth}\includegraphics[width=\linewidth]{ate.png}\caption{Error según la distancia.}\end{subfigure}
+\caption{Evaluación de la odometría en la secuencia completa.}
+\end{figure}
+
+\subsection{Sistema ROS 2 en el contenedor}
+En una ejecución de 60\,s de secuencia con RViz se fusionaron 52 barridos (uno por segundo), 1,36 millones de puntos, de los que el 70\,\% recibió etiqueta directa de una cámara, en 488\,149 vóxeles. Tardó 245\,s incluyendo la reproducción a 0,25$\times$: en CPU el sistema \textbf{no funciona en tiempo real}.
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{ros_rviz_en_marcha.jpg}\caption{RViz durante la ejecución: mapa, segmentación de la cámara frontal y LiDAR proyectado.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{ros_rviz_final.jpg}\caption{Mapa al final de la secuencia.}\end{figure}
+\begin{figure}[H]\centering
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\linewidth]{ros_segmentacion_cam0.jpg}\caption{\texttt{/cam0/semantic\_viz}}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\linewidth]{ros_lidar_proyectado.jpg}\caption{\texttt{/semantic\_overlay}}\end{subfigure}
+\caption{Salidas intermedias publicadas por los nodos.}
+\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.9\textwidth]{ros_mapa_cenital.jpg}\caption{Vista cenital en RViz del mapa construido con la odometría LIO.}\end{figure}
+
+\subsection{Mapa de la secuencia completa}
+Para ver la secuencia entera se usa el procesado por lotes con GPU. \textbf{A diferencia del sistema ROS~2, esta variante usa las nubes preprocesadas y la trayectoria de referencia del dataset.} Fusiona 583 barridos (16,1 millones de puntos) en 2,76 millones de vóxeles: 1,38 millones etiquetados directamente y 1,32 millones por propagación. La fusión tarda unos 17\,s, con la segmentación ya calculada.
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{mapa_bev.png}\caption{Mapa completo y confianza por vóxel.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{vistas_3d.png}\caption{Vistas 3D.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{distribucion.png}\caption{Distribución de clases: dominan edificio (69,6\,\%) y suelo (25,9\,\%), coherente con un claustro.}\end{figure}
+
+\subsection{Ablación: sincronización y propagación}
+\begin{table}[H]\centering
+\begin{tabular}{ccccc}\toprule
+$|t_i-t_s|$ máx. & Propagación & Puntos etiquetados & Vóxeles etiquetados & Confianza media\\\midrule
+0,05\,s & no & 23,5\,\% & 49,9\,\% & 0,982\\
+0,05\,s & 0,5\,m & 23,5\,\% & 97,9\,\% & 0,737\\
+0,26\,s & no & 69,7\,\% & 78,5\,\% & 0,973\\
+0,26\,s & 0,5\,m & 69,7\,\% & 98,7\,\% & 0,873\\
+\bottomrule\end{tabular}
+\caption{Con una imagen cada 0,5\,s, admitir hasta 0,26\,s de desfase triplica los puntos etiquetados, porque la pose compensa el movimiento.}
+\end{table}
+
+\subsection{Precisión geométrica y tiempos}
+En una calle sintética con etiquetas conocidas (\texttt{tests/test\_synthetic.py}) el 98,6\,\% de los vóxeles recibe la clase correcta. Esto valida la geometría y la fusión, no el modelo de segmentación.
+
+Para medir cuánto se pierde usando el modelo pequeño se comparó B0 con B2 en 93 imágenes. \textbf{Es una medida de acuerdo entre modelos, no de acierto.}
+\begin{table}[H]\centering
+\begin{tabular}{lcccccc}\toprule
+edificio & cielo & suelo & persona & estructura & vehículo & media\\\midrule
+0,815 & 0,918 & 0,671 & 0,219 & 0,186 & 0,086 & 0,482\\\bottomrule
+\end{tabular}
+\caption{IoU de B0 respecto a B2 (coincidencia por píxel: 83,9\,\%).}
+\end{table}
+La inferencia en MPS tarda de mediana 35\,ms por imagen con B0 y 107\,ms con B2. El híbrido añade 359\,ms.
+
+\subsection{Híbrido YOLO + SAM 2 y fallos observados}\label{sec:hibrido}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{hibrido.png}\caption{Las tres imágenes en las que más cambia el resultado (de 93).}\end{figure}
+El híbrido solo cambia el 0,47\,\% de los píxeles. Recupera objetos concretos, como los bancos, pero también marca como \emph{persona} los \textbf{retratos pintados}: acierta en la apariencia y falla en el significado para un robot. Aquí la geometría 3D ayudaría a distinguirlos, porque son planos y están en una pared.
+
+La figura muestra también el fallo más grave de SegFormer: \textbf{la madera oscura de interiores se etiqueta como vehículo}. El modelo se entrenó con escenas de conducción y no conoce interiores. Algo parecido ocurre en escalones y bordillos.
+
+\subsection{Limitaciones}
+\begin{itemize}
+\item Sin anotaciones 2D o 3D no se puede dar un mIoU real.
+\item El contenedor funciona en CPU, por debajo del tiempo real.
+\item El vocabulario de Cityscapes no cubre columnas, arcos, bancos ni cuadros.
+\item No hay cierre de bucle: la deriva de la odometría pasa al mapa.
+\item El mapa publicado en vivo no incluye propagación; solo el que se guarda al final.
+\item \texttt{rko\_lio} termina con una violación de segmento al apagar el \emph{launch}, después de guardado el mapa.
+\end{itemize}
+
+\section{Conclusiones y trabajo futuro}
+El sistema genera un mapa 3D etiquetado a partir de sensores grabados, con odometría propia (0,29\,m de RMSE en 642\,m), dentro del contenedor del curso y con un solo comando. La geometría de la fusión es fiable; el factor que limita el resultado es el modelo de segmentación fuera de su dominio. La sincronización cámara--LiDAR tiene un efecto mayor de lo esperado en la cobertura.
+
+Como trabajo futuro: anotar un conjunto de imágenes para medir mIoU; ajustar el modelo a este entorno o usar vocabulario abierto; rechazar detecciones incoherentes con la geometría (los retratos); usar GPU para trabajar en tiempo real; añadir cierre de bucle; y aplicar el sistema a otro conjunto de datos.
+
+\section*{Código de partida}
+El núcleo de proyección \emph{fisheye}, \emph{z-buffer} y fusión por vóxeles parte del repositorio \url{https://github.com/awksalexxxxx/semantic-spires}. Sobre él se añadieron la capa ROS~2, la odometría RKO-LIO, el soporte MPS, las evaluaciones y los contenedores.
+
+\begin{thebibliography}{9}\small
+\bibitem{spires} Y. Tao et al. \emph{The Oxford Spires Dataset: Benchmarking Large-Scale LiDAR-Visual Localisation, Reconstruction and Radiance Field Methods}.
+\bibitem{segformer} E. Xie et al. \emph{SegFormer: Simple and Efficient Design for Semantic Segmentation with Transformers}. NeurIPS, 2021.
+\bibitem{cityscapes} M. Cordts et al. \emph{The Cityscapes Dataset for Semantic Urban Scene Understanding}. CVPR, 2016.
+\bibitem{yolo} G. Jocher et al. \emph{Ultralytics YOLO11}. \url{https://github.com/ultralytics/ultralytics}.
+\bibitem{sam2} N. Ravi et al. \emph{SAM 2: Segment Anything in Images and Videos}. 2024.
+\bibitem{gdino} S. Liu et al. \emph{Grounding DINO: Marrying DINO with Grounded Pre-Training for Open-Set Object Detection}. 2023.
+\bibitem{painting} S. Vora et al. \emph{PointPainting: Sequential Fusion for 3D Object Detection}. CVPR, 2020.
+\bibitem{rko} M. V. R. Malladi et al. \emph{A Robust Approach for LiDAR-Inertial Odometry Without Sensor-Specific Modeling}. 2025.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,48 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Global Options:
+    Fixed Frame: map
+    Background Color: 30; 30; 30
+  Displays:
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Mapa semantico
+      Enabled: true
+      Topic: {Value: /semantic_map, Depth: 1}
+      Color Transformer: RGB8
+      Style: Points
+      Size (Pixels): 2
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Scan LiDAR actual
+      Enabled: true
+      Topic: {Value: /rko_lio/frame, Depth: 5}
+      Color Transformer: FlatColor
+      Color: 255; 255; 255
+      Style: Points
+      Size (Pixels): 1
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+    - Class: rviz_default_plugins/Image
+      Name: Segmentacion cam0
+      Enabled: true
+      Topic: {Value: /cam0/semantic_viz, Depth: 1}
+    - Class: rviz_default_plugins/Image
+      Name: LiDAR proyectado
+      Enabled: true
+      Topic: {Value: /semantic_overlay, Depth: 1}
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 60
+      Pitch: 0.9
+      Yaw: 0.8
+      Target Frame: base
+Window Geometry:
+  Width: 1600
+  Height: 900
+  X: 0
+  Y: 0

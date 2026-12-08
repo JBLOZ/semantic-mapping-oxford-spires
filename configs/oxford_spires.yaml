@@ -1,0 +1,65 @@
+# Configuración del pipeline de mapeo semántico sobre Oxford Spires.
+# La calibración está copiada de ori-drs/oxford_spires_dataset (configs/sensor.yaml).
+# Convención de transformaciones: T_a_b transforma puntos del frame b al frame a (p_a = T_a_b @ p_b).
+
+sensor:
+  camera_model: OPENCV_FISHEYE
+  camera_fov: 160.0            # grados; puntos fuera del FOV se descartan (cv2.fisheye falla fuera)
+  T_base_lidar_t_xyz_q_xyzw: [0.0, 0.0, 0.124, 0.0, 0.0, 1.0, 0.0]
+  cameras:
+    - label: cam_front
+      folder: cam0
+      T_cam_lidar_t_xyz_q_xyzw: [0.00035060884033447846, -0.079574053851818, -0.053826061545697405,
+                                 0.5034725628949727, 0.5003337192107279, -0.4947539264483171, 0.5013981452864594]
+      T_cam_imu_t_xyz_q_xyzw: [-0.0008544600980918986, 0.005115741648037186, -0.06898747851173177,
+                               0.0042909719518877815, -0.7085293318962699, 0.705668106144218, 0.0005453193252705428]
+      intrinsics: [698.1692094914263, 698.5147584873237, 712.7646767255006, 560.5751284820508]
+      extra_params: [-0.04114225009462773, -0.002421765984053725, 0.003400355152679783, -0.0018518822347983275]
+      image_height: 1080
+      image_width: 1440
+    - label: cam_left
+      folder: cam1
+      T_cam_lidar_t_xyz_q_xyzw: [3.388762063794015e-05, -0.07994358595369325, -0.05600121569499821,
+                                 0.005222551021921984, 0.7078744176660065, -0.7063115244548896, 0.0032502610734581453]
+      intrinsics: [697.4908124760002, 696.9171455329763, 719.1718975625936, 543.7401536075661]
+      extra_params: [-0.04417827343575797, 0.006234275291082348, -0.0028153029005502637, -0.0005652124301059104]
+      image_height: 1080
+      image_width: 1440
+    - label: cam_right
+      folder: cam2
+      T_cam_lidar_t_xyz_q_xyzw: [-0.0006070783260079121, -0.07992015242752262, -0.054798558347406996,
+                                 0.7066174394729171, -0.001174547005383393, 0.0015977924498378243, 0.7075930057111628]
+      intrinsics: [698.4588137038655, 699.3937128891818, 708.6474762128631, 533.7390355049014]
+      extra_params: [-0.042476719963857094, -0.00421520261588724, 0.006942403828737165, -0.0034076218162515594]
+      image_height: 1080
+      image_width: 1440
+
+# ¿En qué frame están las nubes de entrada y las poses?
+#   - Nubes de vilens-slam (processed/vilens-slam/undist-clouds): frame "base"
+#   - Trayectoria GT del dataset (gt-tum): pose del frame "base" en el mundo
+#   - FAST-LIO: /cloud_registered_body y /Odometry están en el frame del IMU usado ("imu")
+#     /cloud_registered ya está en el mundo -> cloud_frame: world
+clouds:
+  frame: base                  # base | lidar | imu | world
+poses:
+  frame: base                  # base | lidar | imu  (frame cuya pose da el fichero TUM)
+  max_time_diff: 0.1           # s, máximo hueco permitido al interpolar poses
+
+projection:
+  max_image_time_diff: 0.05    # s, diferencia máxima nube<->imagen
+  min_depth: 0.5               # m
+  max_depth: 50.0              # m, más allá las etiquetas 2D son poco fiables
+  zbuffer_scale: 0.25          # resolución del z-buffer relativa a la imagen
+  zbuffer_kernel: 5            # tamaño del filtro de mínimo (rellena huecos de la nube dispersa)
+  occlusion_tol_rel: 0.05      # tolerancia relativa de profundidad para considerar un punto visible
+  occlusion_tol_abs: 0.3       # m
+  image_border: 20             # px, ignora el borde del fisheye (muy distorsionado)
+
+fusion:
+  voxel_size: 0.10             # m
+  scan_voxel_size: 0.05        # m, submuestreo de cada scan antes de fusionar
+  consolidate_every: 25        # scans entre consolidaciones de memoria
+  distance_weighting: true     # pesa cada observación por 1/(1+d/10)
+  min_confidence: 0.0          # descarta observaciones 2D con confianza menor
+  propagate_radius: 0.5        # m, propaga etiquetas a voxels no vistos por cámaras (0 = desactivado)
+  propagate_k: 8

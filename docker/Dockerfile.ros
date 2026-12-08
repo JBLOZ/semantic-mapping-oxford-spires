@@ -1,0 +1,33 @@
+# Versión A — ROS 2 Jazzy en Docker (CPU). Se construye SOBRE la imagen del curso (Ubuntu 24.04 + ROS 2 Jazzy + rko_lio).
+#   docker build -f docker/Dockerfile.ros -t semantic_mapping_ros .
+# Necesita la imagen del curso (aporta ROS 2 Jazzy, rko_lio, Xvfb y x11vnc).
+ARG BASE=robotica_inteligente_grado:latest
+FROM ${BASE}
+
+USER root
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3-pip python3-scipy python3-numpy python3-opencv python3-yaml \
+        ros-jazzy-rviz2 ros-jazzy-tf2-ros ros-jazzy-rqt-image-view \
+    && rm -rf /var/lib/apt/lists/*
+
+# PyTorch (solo CPU, en x86 y arm64) + transformers para SegFormer. El índice CPU evita bajar CUDA (varios GB).
+RUN pip3 install --no-cache-dir --break-system-packages "numpy<2" torch torchvision --index-url https://download.pytorch.org/whl/cpu \
+    && pip3 install --no-cache-dir --break-system-packages --ignore-installed filelock "numpy<2" transformers pillow
+
+# Núcleo Python sin ROS (mismo código que la versión de Mac)
+COPY semantic_mapping /opt/oxford-mvp/semantic_mapping
+COPY configs /opt/oxford-mvp/configs
+ENV PYTHONPATH=/opt/oxford-mvp
+
+# Paquete ROS 2
+COPY ros2_ws/src /opt/ws/src
+RUN . /opt/ros/jazzy/setup.sh && cd /opt/ws && colcon build --symlink-install
+RUN echo "source /opt/ros/jazzy/setup.bash && source /opt/ws/install/setup.bash" >> /etc/bash.bashrc
+
+ENV HF_HOME=/models
+RUN mkdir -p /models /outputs && chmod -R 777 /models /outputs
+WORKDIR /opt/ws
+USER developer
+# Un único comando reproduce el experimento (datos montados en /data, resultados en /outputs):
+CMD ["bash", "-lc", "source /opt/ws/install/setup.bash && ros2 launch semantic_mapping_ros semantic_mapping.launch.py"]

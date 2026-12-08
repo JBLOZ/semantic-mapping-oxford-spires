@@ -1,0 +1,9 @@
+{
+  "poses": 5361,
+  "duration_s": 559.2,
+  "length_m": 641.8,
+  "ate_rmse_m": 0.286,
+  "ate_mean_m": 0.212,
+  "ate_max_m": 1.086,
+  "rpe_10m_mean_m": 0.085
+}
